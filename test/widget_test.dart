@@ -1,11 +1,13 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:puncak_ratu/core/utils/formatters.dart';
 import 'package:puncak_ratu/main.dart';
 import 'package:puncak_ratu/models/booking.dart';
+import 'package:puncak_ratu/models/facility.dart';
 import 'package:puncak_ratu/models/user_profile.dart';
 import 'package:puncak_ratu/screens/auth/login_screen.dart';
 import 'package:puncak_ratu/screens/desktop/booking_manager_window.dart';
@@ -302,5 +304,33 @@ void main() {
 
     expect(find.text('PR-20261207-09E1'), findsOneWidget);
     expect(find.text('Menunggu Pembayaran'), findsOneWidget);
+  });
+
+  testWidgets('Facility resolves and loads bundled Gardu Pandang and Spot Foto assets',
+      (WidgetTester tester) async {
+    const gardu = Facility(
+      id: '33333333-3333-4333-8333-333333333301',
+      destinationId: 'd1',
+      title: 'Gardu Pandang Puncak Ratu',
+      category: FacilityCategory.dayaTarik,
+      imageUrl: null,
+      isAvailable: true,
+    );
+    const spotFoto = Facility(
+      id: '33333333-3333-4333-8333-333333333302',
+      destinationId: 'd1',
+      title: 'Spot Foto Tematik Bukit',
+      category: FacilityCategory.dayaTarik,
+      imageUrl: null,
+      isAvailable: true,
+    );
+
+    expect(gardu.resolvedAssetPath, 'assets/images/gardu_pandang.jpg');
+    expect(spotFoto.resolvedAssetPath, 'assets/images/spot_foto.jpg');
+
+    final garduBytes = await rootBundle.load('assets/images/gardu_pandang.jpg');
+    final spotBytes = await rootBundle.load('assets/images/spot_foto.jpg');
+    expect(garduBytes.lengthInBytes, greaterThan(0));
+    expect(spotBytes.lengthInBytes, greaterThan(0));
   });
 }

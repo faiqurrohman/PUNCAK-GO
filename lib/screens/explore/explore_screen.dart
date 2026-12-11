@@ -61,8 +61,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   void _showFacilityDetail(Facility facility) {
     final fallbackIcon = _iconForCategory(facility.category);
-    final hasImage =
-        facility.imageUrl != null && facility.imageUrl!.trim().isNotEmpty;
 
     showModalBottomSheet(
       context: context,
@@ -89,16 +87,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
             const SizedBox(height: 16),
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: hasImage
-                  ? Image.network(
-                      facility.imageUrl!,
-                      height: 200,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) =>
-                          _PlaceholderBanner(icon: fallbackIcon, height: 160),
-                    )
-                  : _PlaceholderBanner(icon: fallbackIcon, height: 160),
+              child: _FacilityImage(
+                facility: facility,
+                fallbackIcon: fallbackIcon,
+                height: 210,
+              ),
             ),
             const SizedBox(height: 16),
             Row(
@@ -160,7 +153,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
             unselectedLabelColor: Colors.white70,
             indicatorColor: Colors.amber.shade300,
             tabs: FacilityCategory.values
-                .map((cat) => Tab(text: cat.label))
+                .map(
+                  (cat) => Tab(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(cat.label),
+                    ),
+                  ),
+                )
                 .toList(),
           ),
         ),
@@ -275,9 +275,6 @@ class _FacilityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasImage =
-        facility.imageUrl != null && facility.imageUrl!.trim().isNotEmpty;
-
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -285,18 +282,13 @@ class _FacilityCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (hasImage)
-              AspectRatio(
-                aspectRatio: 16 / 9,
-                child: Image.network(
-                  facility.imageUrl!,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) =>
-                      _PlaceholderBanner(icon: fallbackIcon),
-                ),
-              )
-            else
-              _PlaceholderBanner(icon: fallbackIcon),
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: _FacilityImage(
+                facility: facility,
+                fallbackIcon: fallbackIcon,
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -360,6 +352,47 @@ class _FacilityCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _FacilityImage extends StatelessWidget {
+  const _FacilityImage({
+    required this.facility,
+    required this.fallbackIcon,
+    this.height,
+  });
+
+  final Facility facility;
+  final IconData fallbackIcon;
+  final double? height;
+
+  @override
+  Widget build(BuildContext context) {
+    final assetPath = facility.resolvedAssetPath;
+    if (assetPath != null) {
+      return Image.asset(
+        assetPath,
+        width: double.infinity,
+        height: height,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) =>
+            _PlaceholderBanner(icon: fallbackIcon, height: height ?? 120),
+      );
+    }
+
+    final url = facility.imageUrl?.trim();
+    if (url != null && url.isNotEmpty) {
+      return Image.network(
+        url,
+        width: double.infinity,
+        height: height,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) =>
+            _PlaceholderBanner(icon: fallbackIcon, height: height ?? 120),
+      );
+    }
+
+    return _PlaceholderBanner(icon: fallbackIcon, height: height ?? 120);
   }
 }
 

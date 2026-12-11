@@ -71,7 +71,7 @@ BEGIN
             'Gardu Pandang Puncak Ratu',
             'daya_tarik',
             'Anjungan kayu di ketinggian bukit dengan panorama alam Pegantenan dan udara sejuk.',
-            NULL,
+            'assets/images/gardu_pandang.jpg',
             TRUE
         ),
         (
@@ -80,7 +80,7 @@ BEGIN
             'Spot Foto Tematik Bukit',
             'daya_tarik',
             'Berbagai instalasi foto estetik berlatar lembah dan langit senja Puncak Ratu.',
-            NULL,
+            'assets/images/spot_foto.jpg',
             TRUE
         ),
         (
