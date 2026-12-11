@@ -1,0 +1,306 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:puncak_ratu/core/utils/formatters.dart';
+import 'package:puncak_ratu/main.dart';
+import 'package:puncak_ratu/models/booking.dart';
+import 'package:puncak_ratu/models/user_profile.dart';
+import 'package:puncak_ratu/screens/auth/login_screen.dart';
+import 'package:puncak_ratu/screens/desktop/booking_manager_window.dart';
+import 'package:puncak_ratu/screens/ticket/check_ticket_screen.dart';
+import 'package:puncak_ratu/services/guest_booking_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+void main() {
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
+  test('AppFormatters formats Rupiah, phone normalization, and initials', () {
+    expect(AppFormatters.formatRupiah(15000), 'Rp 15.000');
+    expect(AppFormatters.formatRupiah(200000), 'Rp 200.000');
+    expect(
+      AppFormatters.normalizeWhatsappNumber('0812-3456-7890'),
+      '6281234567890',
+    );
+    expect(
+      AppFormatters.normalizePhoneForStorage('+62 812-3456-7890'),
+      '081234567890',
+    );
+    expect(
+      AppFormatters.normalizePhoneForStorage('81234567890'),
+      '081234567890',
+    );
+    expect(AppFormatters.initialsFromName('Abdullah Rahman'), 'AR');
+    expect(AppFormatters.initialsFromName('Rina'), 'RI');
+  });
+
+  test('AppFormatters formats errors cleanly for AuthException and SocketException', () {
+    const authErr = AuthException('Invalid login credentials', statusCode: '400');
+    const socketErr = SocketException('Failed host lookup: example.supabase.co');
+    const postgrestErr = PostgrestException(message: 'permission denied', code: '42501');
+
+    expect(AppFormatters.formatError(authErr), contains('Invalid login credentials'));
+    expect(AppFormatters.formatError(socketErr), contains('SocketException'));
+    expect(AppFormatters.formatError(socketErr), contains('Failed host lookup'));
+    expect(AppFormatters.formatError(postgrestErr), contains('42501'));
+  });
+
+  test('GuestBookingStore persists and retrieves recent guest bookings', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = GuestBookingStore();
+    final now = DateTime(2026, 12, 7);
+
+    await store.saveBooking(
+      Booking(
+        id: 'id-1',
+        bookingCode: 'PR-20261207-AB12',
+        ticketTypeId: 't-1',
+        ticketTypeName: 'Tiket Masuk Reguler',
+        visitorName: 'Tamu Uji',
+        visitorPhone: '081234567890',
+        visitDate: now,
+        quantity: 2,
+        unitPrice: 10000,
+        totalAmount: 20000,
+        paymentMethod: 'QRIS',
+        status: BookingStatus.pendingPayment,
+        createdAt: now,
+      ),
+    );
+
+    final list = await store.getSavedBookings();
+    expect(list.length, 1);
+    expect(list.first.bookingCode, 'PR-20261207-AB12');
+    expect(list.first.visitorPhone, '081234567890');
+  });
+
+  testWidgets('Bundled .env asset loads SUPABASE_URL and SUPABASE_ANON_KEY',
+      (WidgetTester tester) async {
+    await dotenv.load(fileName: '.env');
+    expect(dotenv.env['SUPABASE_URL']?.trim(), isNotEmpty);
+    expect(dotenv.env['SUPABASE_ANON_KEY']?.trim(), isNotEmpty);
+  });
+
+  test('BookingStatus parses database enum strings', () {
+    expect(
+      BookingStatus.fromValue('pending_payment'),
+      BookingStatus.pendingPayment,
+    );
+    expect(
+      BookingStatus.fromValue('waiting_verify'),
+      BookingStatus.waitingVerify,
+    );
+    expect(BookingStatus.fromValue('confirmed'), BookingStatus.confirmed);
+    expect(BookingStatus.fromValue('visited'), BookingStatus.visited);
+  });
+
+  test('UserProfile enforces desktop staff role permissions', () {
+    final now = DateTime(2026, 12, 6);
+    final wisatawan = UserProfile(
+      id: '1',
+      fullName: 'Tamu',
+      email: 'tamu@example.com',
+      role: UserRole.wisatawan,
+      createdAt: now,
+    );
+    final pokdarwis = UserProfile(
+      id: '2',
+      fullName: 'Pokdarwis',
+      email: 'pokdarwis@puncakratu.id',
+      role: UserRole.pokdarwis,
+      createdAt: now,
+    );
+    final pengelola = UserProfile(
+      id: '3',
+      fullName: 'Pengelola',
+      email: 'pengelola@puncakratu.id',
+      role: UserRole.pengelola,
+      createdAt: now,
+    );
+
+    expect(wisatawan.isDesktopStaff, isFalse);
+    expect(wisatawan.isPengelola, isFalse);
+
+    expect(pokdarwis.isDesktopStaff, isTrue);
+    expect(pokdarwis.isPengelola, isFalse);
+
+    expect(pengelola.isDesktopStaff, isTrue);
+    expect(pengelola.isPengelola, isTrue);
+  });
+
+  testWidgets('BookingManagerWindow hides payment verification for pokdarwis',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final now = DateTime(2026, 12, 6);
+    final bookings = [
+      Booking(
+        id: 'b1',
+        bookingCode: 'PR-20261206-AA11',
+        ticketTypeId: 't1',
+        ticketTypeName: 'Tiket Masuk Reguler',
+        visitorName: 'Budi',
+        visitorPhone: '08123456789',
+        visitDate: now,
+        quantity: 2,
+        unitPrice: 10000,
+        totalAmount: 20000,
+        paymentMethod: 'QRIS',
+        status: BookingStatus.waitingVerify,
+        createdAt: now,
+      ),
+      Booking(
+        id: 'b2',
+        bookingCode: 'PR-20261206-BB22',
+        ticketTypeId: 't1',
+        ticketTypeName: 'Tiket Masuk Reguler',
+        visitorName: 'Siti',
+        visitorPhone: '08129876543',
+        visitDate: now,
+        quantity: 1,
+        unitPrice: 10000,
+        totalAmount: 10000,
+        paymentMethod: 'QRIS',
+        status: BookingStatus.confirmed,
+        createdAt: now,
+      ),
+    ];
+
+    final pokdarwis = UserProfile(
+      id: '2',
+      fullName: 'Petugas Pokdarwis',
+      email: 'pokdarwis@puncakratu.id',
+      role: UserRole.pokdarwis,
+      createdAt: now,
+    );
+
+    await tester.pumpWidget(
+      PuncakRatuApp(
+        home: Scaffold(
+          body: BookingManagerWindow(
+            profile: pokdarwis,
+            bookings: bookings,
+            isLoading: false,
+            onRefresh: () async {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Verifikasi'), findsNothing);
+    expect(find.text('Tolak'), findsNothing);
+    expect(find.text('Check-In'), findsOneWidget);
+  });
+
+  testWidgets('BookingManagerWindow shows payment verification for pengelola',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final now = DateTime(2026, 12, 6);
+    final bookings = [
+      Booking(
+        id: 'b1',
+        bookingCode: 'PR-20261206-AA11',
+        ticketTypeId: 't1',
+        ticketTypeName: 'Tiket Masuk Reguler',
+        visitorName: 'Budi',
+        visitorPhone: '08123456789',
+        visitDate: now,
+        quantity: 2,
+        unitPrice: 10000,
+        totalAmount: 20000,
+        paymentMethod: 'QRIS',
+        status: BookingStatus.waitingVerify,
+        createdAt: now,
+      ),
+    ];
+
+    final pengelola = UserProfile(
+      id: '3',
+      fullName: 'Admin Pengelola',
+      email: 'pengelola@puncakratu.id',
+      role: UserRole.pengelola,
+      createdAt: now,
+    );
+
+    await tester.pumpWidget(
+      PuncakRatuApp(
+        home: Scaffold(
+          body: BookingManagerWindow(
+            profile: pengelola,
+            bookings: bookings,
+            isLoading: false,
+            onRefresh: () async {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Verifikasi'), findsOneWidget);
+    expect(find.text('Tolak'), findsOneWidget);
+  });
+
+  testWidgets('LoginScreen shows guest browse button only in standalone mode',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const PuncakRatuApp(
+        home: LoginScreen(),
+      ),
+    );
+    expect(find.text('Jelajahi sebagai Tamu'), findsOneWidget);
+
+    await tester.pumpWidget(
+      const PuncakRatuApp(
+        home: LoginScreen(returnResultOnAuth: true),
+      ),
+    );
+    expect(find.text('Jelajahi sebagai Tamu'), findsNothing);
+    expect(find.text('Masuk untuk Memesan'), findsOneWidget);
+  });
+
+  testWidgets('CheckTicketScreen renders saved bookings without overflow on narrow screens',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    SharedPreferences.setMockInitialValues({});
+    final store = GuestBookingStore();
+    final now = DateTime(2026, 12, 7);
+    await store.saveBooking(
+      Booking(
+        id: 'id-overflow-test',
+        bookingCode: 'PR-20261207-09E1',
+        ticketTypeId: 't-1',
+        ticketTypeName: 'Tiket Masuk Anak',
+        visitorName: 'Tamu',
+        visitorPhone: '081234567890',
+        visitDate: now,
+        quantity: 1,
+        unitPrice: 5000,
+        totalAmount: 5000,
+        paymentMethod: 'QRIS',
+        status: BookingStatus.pendingPayment,
+        createdAt: now,
+      ),
+    );
+
+    await tester.pumpWidget(
+      const PuncakRatuApp(
+        home: CheckTicketScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('PR-20261207-09E1'), findsOneWidget);
+    expect(find.text('Menunggu Pembayaran'), findsOneWidget);
+  });
+}
