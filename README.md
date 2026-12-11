@@ -39,8 +39,6 @@ Storage Buckets:
   - `public-assets` (Public) — Foto destinasi, UMKM, dan gambar QRIS resmi
   - `payment-proofs` (Private) — Bukti pembayaran transfer wisatawan
 
----
-
 🚀 Cara Menjalankan Proyek
 
 1. Konfigurasi Supabase
@@ -51,28 +49,21 @@ Storage Buckets:
 
 2. Instalasi & Menjalankan Aplikasi Flutter
 1. Clone repositori ini:
-   ```bash
    git clone [https://github.com/username/puncak-ratu-app.git](https://github.com/username/puncak-ratu-app.git)
    cd puncak-ratu-app
 
-```
-
 2. Install dependensi:
-```bash
 flutter pub get
-
-```
-
 
 3. Sesuaikan `SUPABASE_URL` dan `SUPABASE_ANON_KEY` pada konfigurasi environment proyek.
 4. Jalankan aplikasi sesuai target platform:
-```bash
+
 # Android Mobile
 flutter run -d android
 
 # Windows Desktop
 flutter run -d windows
-```bash
+
 
 👥 Tim Pengembang
 
