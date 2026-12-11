@@ -1,3 +1,5 @@
+import '../core/utils/formatters.dart';
+
 enum BookingStatus {
   pendingPayment('pending_payment'),
   waitingVerify('waiting_verify'),
@@ -53,6 +55,8 @@ class Booking {
   final BookingStatus status;
   final String? verifiedBy;
   final DateTime createdAt;
+
+  bool get isExpired => AppFormatters.isBookingExpired(visitDate, status);
 
   Booking copyWith({
     String? ticketTypeName,

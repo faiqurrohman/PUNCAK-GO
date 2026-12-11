@@ -157,6 +157,37 @@ class BookingService {
         .toList();
   }
 
+  Future<Booking> cancelBooking(Booking booking) async {
+    final user = _client.auth.currentUser;
+    if (user == null) {
+      throw const AuthException(
+        'Silakan masuk terlebih dahulu untuk membatalkan pesanan.',
+      );
+    }
+
+    final res = await _client
+        .from('bookings')
+        .update({'status': BookingStatus.cancelled.value})
+        .eq('id', booking.id)
+        .eq('user_id', user.id)
+        .eq('status', BookingStatus.pendingPayment.value)
+        .select('*, ticket_types(name)')
+        .maybeSingle();
+
+    if (res == null) {
+      throw const PostgrestException(
+        message:
+            'Pesanan tidak dapat dibatalkan (pastikan status masih Menunggu Pembayaran dan kebijakan RLS pembatalan aktif di Supabase).',
+      );
+    }
+
+    final updated = Booking.fromMap(res);
+    try {
+      await _guestStore.saveBooking(updated);
+    } catch (_) {}
+    return updated;
+  }
+
   Future<String?> getPaymentProofSignedUrl(String? pathOrUrl) async {
     if (pathOrUrl == null || pathOrUrl.isEmpty) return null;
     if (pathOrUrl.startsWith('http')) return pathOrUrl;

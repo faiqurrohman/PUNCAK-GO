@@ -11,6 +11,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/status_badge.dart';
 import '../../models/booking.dart';
 import '../../models/destination.dart';
+import '../../services/auth_service.dart';
 import '../../services/booking_service.dart';
 import '../../services/destination_service.dart';
 
@@ -30,6 +31,7 @@ class PaymentAndETicketScreen extends StatefulWidget {
 }
 
 class _PaymentAndETicketScreenState extends State<PaymentAndETicketScreen> {
+  final _authService = AuthService();
   final _bookingService = BookingService();
   final _destinationService = DestinationService();
   final _picker = ImagePicker();
@@ -43,6 +45,7 @@ class _PaymentAndETicketScreenState extends State<PaymentAndETicketScreen> {
   bool _isUploading = false;
   bool _isRefreshing = false;
   bool _isSharing = false;
+  bool _isCancelling = false;
 
   @override
   void initState() {
@@ -247,10 +250,59 @@ class _PaymentAndETicketScreenState extends State<PaymentAndETicketScreen> {
     );
   }
 
+  Future<void> _cancelBooking() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Batalkan Pesanan?'),
+        content: Text(
+          'Pesanan ${_booking.bookingCode} akan dibatalkan dan tidak dapat dilanjutkan.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Kembali'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            child: const Text('Ya, Batalkan'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+
+    setState(() => _isCancelling = true);
+    try {
+      final updated = await _bookingService.cancelBooking(_booking);
+      if (!mounted) return;
+      setState(() {
+        _booking = updated;
+        _pickedFile = null;
+        _previewBytes = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Pesanan ${_booking.bookingCode} dibatalkan.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppFormatters.formatError(e))),
+      );
+    } finally {
+      if (mounted) setState(() => _isCancelling = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final canUploadProof = _booking.status == BookingStatus.pendingPayment ||
-        _booking.status == BookingStatus.waitingVerify;
+    final isExpired = _booking.isExpired;
+    final canUploadProof = !isExpired &&
+        (_booking.status == BookingStatus.pendingPayment ||
+            _booking.status == BookingStatus.waitingVerify);
+    final canCancel = _booking.status == BookingStatus.pendingPayment &&
+        _authService.isLoggedIn;
 
     return Scaffold(
       appBar: AppBar(
@@ -277,7 +329,10 @@ class _PaymentAndETicketScreenState extends State<PaymentAndETicketScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _BookingProgressStepper(status: _booking.status),
+            _BookingProgressStepper(
+              status: _booking.status,
+              isExpired: isExpired,
+            ),
             const SizedBox(height: 14),
             RepaintBoundary(
               key: _ticketBoundaryKey,
@@ -296,14 +351,35 @@ class _PaymentAndETicketScreenState extends State<PaymentAndETicketScreen> {
               label: const Text('Bagikan / Simpan E-Ticket'),
             ),
             const SizedBox(height: 16),
-            if (_booking.status != BookingStatus.cancelled)
+            if (_booking.status != BookingStatus.cancelled && !isExpired) ...[
               _buildPaymentSection(canUploadProof),
-            const SizedBox(height: 14),
+              const SizedBox(height: 14),
+            ],
             OutlinedButton.icon(
               onPressed: _confirmViaWhatsApp,
               icon: const Icon(Icons.chat_outlined),
               label: const Text('Konfirmasi via WhatsApp Pengelola'),
             ),
+            if (canCancel) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: _isCancelling ? null : _cancelBooking,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.red.shade700,
+                  side: BorderSide(color: Colors.red.shade300),
+                ),
+                icon: _isCancelling
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.cancel_outlined),
+                label: Text(
+                  _isCancelling ? 'Membatalkan...' : 'Batalkan Pesanan',
+                ),
+              ),
+            ],
             const SizedBox(height: 24),
           ],
         ),
@@ -318,20 +394,29 @@ class _PaymentAndETicketScreenState extends State<PaymentAndETicketScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'E-TICKET RESMI',
-                  style: TextStyle(
-                    fontSize: 12,
-                    letterSpacing: 1.1,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.textMuted,
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const Text(
+                    'E-TICKET RESMI',
+                    style: TextStyle(
+                      fontSize: 12,
+                      letterSpacing: 1.1,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textMuted,
+                    ),
                   ),
-                ),
-                BookingStatusBadge(status: _booking.status),
-              ],
+                  BookingStatusBadge(
+                    status: _booking.status,
+                    isExpired: _booking.isExpired,
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 14),
             Center(
@@ -614,12 +699,37 @@ class _PaymentAndETicketScreenState extends State<PaymentAndETicketScreen> {
 }
 
 class _BookingProgressStepper extends StatelessWidget {
-  const _BookingProgressStepper({required this.status});
+  const _BookingProgressStepper({
+    required this.status,
+    this.isExpired = false,
+  });
 
   final BookingStatus status;
+  final bool isExpired;
 
   @override
   Widget build(BuildContext context) {
+    if (isExpired) {
+      return Card(
+        color: Colors.grey.shade100,
+        child: const Padding(
+          padding: EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Icon(Icons.event_busy_rounded, color: Color(0xFF4B5563)),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Pesanan ini sudah melewati tanggal kunjungan tanpa pembayaran. Silakan buat pesanan baru bila ingin berkunjung.',
+                  style: TextStyle(fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     if (status == BookingStatus.cancelled) {
       return Card(
         color: Colors.red.shade50,

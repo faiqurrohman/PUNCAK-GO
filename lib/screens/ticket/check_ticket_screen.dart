@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/saved_booking_card.dart';
 import '../../core/widgets/status_badge.dart';
 import '../../models/booking.dart';
 import '../../models/destination.dart';
@@ -89,8 +90,32 @@ class _CheckTicketScreenState extends State<CheckTicketScreen> {
     await _searchTicket();
   }
 
+  Future<void> _removeSavedBooking(SavedGuestBooking saved) async {
+    await _guestStore.removeBooking(saved.bookingCode);
+    await _loadSavedBookings();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${saved.bookingCode} dihapus dari riwayat perangkat.'),
+      ),
+    );
+  }
+
+  Future<void> _clearAllSavedBookings() async {
+    await _guestStore.clearAllBookings();
+    await _loadSavedBookings();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Riwayat perangkat telah dibersihkan.')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final visibleRecent = _recentGuestBookings
+        .where((b) => b.bookingCode != _foundBooking?.bookingCode)
+        .toList();
+
     return Scaffold(
       appBar: AppBar(title: const Text('Cek Status E-Ticket')),
       body: SingleChildScrollView(
@@ -202,56 +227,13 @@ class _CheckTicketScreenState extends State<CheckTicketScreen> {
               _buildResultCard(_foundBooking!),
               const SizedBox(height: 16),
             ],
-            if (_recentGuestBookings.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(
-                'Pesanan Terakhir di Perangkat Ini',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              ..._recentGuestBookings.map((saved) {
-                final status = BookingStatus.fromValue(saved.statusValue);
-                final visitDate = DateTime.tryParse(saved.visitDateIso);
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Card(
-                    child: ListTile(
-                      onTap: () => _openSavedTicket(saved),
-                      title: SizedBox(
-                        width: double.infinity,
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              saved.bookingCode,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.primaryGreen,
-                              ),
-                            ),
-                            BookingStatusBadge(status: status),
-                          ],
-                        ),
-                      ),
-                      subtitle: Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          '${saved.ticketName ?? 'Tiket Puncak Ratu'} • '
-                          '${visitDate != null ? AppFormatters.formatDate(visitDate) : '-'} • '
-                          '${AppFormatters.formatRupiah(saved.totalAmount)}',
-                        ),
-                      ),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                    ),
-                  ),
-                );
-              }),
-            ],
+            SavedBookingHistorySection(
+              title: 'Pesanan Terakhir di Perangkat Ini',
+              bookings: visibleRecent,
+              onTapBooking: _openSavedTicket,
+              onDeleteBooking: _removeSavedBooking,
+              onClearAll: _clearAllSavedBookings,
+            ),
           ],
         ),
       ),
@@ -279,7 +261,10 @@ class _CheckTicketScreenState extends State<CheckTicketScreen> {
                     color: AppTheme.primaryGreen,
                   ),
                 ),
-                BookingStatusBadge(status: booking.status),
+                BookingStatusBadge(
+                  status: booking.status,
+                  isExpired: booking.isExpired,
+                ),
               ],
             ),
             const Divider(height: 20),
@@ -308,8 +293,9 @@ class _CheckTicketScreenState extends State<CheckTicketScreen> {
                     .then((_) => _searchTicket());
               },
               child: Text(
-                booking.status == BookingStatus.pendingPayment
-                    ? 'Bayar / Unggah Bukti Pembayaran'
+                booking.status == BookingStatus.pendingPayment &&
+                        !booking.isExpired
+                    ? 'Bayar & Unggah Bukti'
                     : 'Lihat E-Ticket Lengkap',
               ),
             ),

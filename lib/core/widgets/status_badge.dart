@@ -2,19 +2,31 @@ import 'package:flutter/material.dart';
 import '../../models/booking.dart';
 
 class BookingStatusBadge extends StatelessWidget {
-  const BookingStatusBadge({super.key, required this.status});
+  const BookingStatusBadge({
+    super.key,
+    required this.status,
+    this.isExpired = false,
+  });
 
   final BookingStatus status;
+  final bool isExpired;
 
   @override
   Widget build(BuildContext context) {
-    final (label, bgColor, textColor, icon) = switch (status) {
-      BookingStatus.pendingPayment => (
-          'Menunggu Pembayaran',
-          const Color(0xFFFEF3C7),
-          const Color(0xFF92400E),
-          Icons.schedule_rounded,
-        ),
+    final (label, bgColor, textColor, icon) = isExpired
+        ? (
+            'Kedaluwarsa',
+            const Color(0xFFF3F4F6),
+            const Color(0xFF4B5563),
+            Icons.event_busy_rounded,
+          )
+        : switch (status) {
+            BookingStatus.pendingPayment => (
+                'Menunggu Pembayaran',
+                const Color(0xFFFEF3C7),
+                const Color(0xFF92400E),
+                Icons.schedule_rounded,
+              ),
       BookingStatus.waitingVerify => (
           'Menunggu Verifikasi',
           const Color(0xFFDBEAFE),

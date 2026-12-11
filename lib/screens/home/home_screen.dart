@@ -87,7 +87,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
       final guestList = results[3] as List<SavedGuestBooking>;
       final activeGuest = guestList.where((b) {
-        final s = BookingStatus.fromValue(b.statusValue);
+        if (b.isExpired) return false;
+        final s = b.status;
         return s == BookingStatus.pendingPayment ||
             s == BookingStatus.waitingVerify ||
             s == BookingStatus.confirmed;
@@ -116,6 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final list = await _bookingService.fetchMyBookings();
       return list.where((b) {
+        if (b.isExpired) return false;
         return b.status == BookingStatus.pendingPayment ||
             b.status == BookingStatus.waitingVerify ||
             b.status == BookingStatus.confirmed;

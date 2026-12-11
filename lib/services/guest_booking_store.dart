@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/utils/formatters.dart';
 import '../models/booking.dart';
 
 class SavedGuestBooking {
@@ -20,6 +21,16 @@ class SavedGuestBooking {
   final String visitDateIso;
   final double totalAmount;
   final String statusValue;
+
+  BookingStatus get status => BookingStatus.fromValue(statusValue);
+
+  DateTime? get visitDate => DateTime.tryParse(visitDateIso);
+
+  bool get isExpired {
+    final date = visitDate;
+    if (date == null) return false;
+    return AppFormatters.isBookingExpired(date, status);
+  }
 
   Map<String, dynamic> toJson() => {
         'booking_code': bookingCode,
@@ -93,5 +104,21 @@ class GuestBookingStore {
       _bookingsKey,
       jsonEncode(updated.map((e) => e.toJson()).toList()),
     );
+  }
+
+  Future<void> removeBooking(String bookingCode) async {
+    final prefs = await SharedPreferences.getInstance();
+    final current = await getSavedBookings();
+    final updated =
+        current.where((b) => b.bookingCode != bookingCode).toList();
+    await prefs.setString(
+      _bookingsKey,
+      jsonEncode(updated.map((e) => e.toJson()).toList()),
+    );
+  }
+
+  Future<void> clearAllBookings() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_bookingsKey);
   }
 }

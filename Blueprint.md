@@ -261,6 +261,10 @@ CREATE POLICY "Auth users create booking" ON public.bookings
     FOR INSERT WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Staff update bookings" ON public.bookings
     FOR UPDATE USING (public.get_my_role() IN ('pengelola', 'pokdarwis'));
+CREATE POLICY "Users cancel own pending booking" ON public.bookings
+    FOR UPDATE TO authenticated
+    USING (auth.uid() = user_id AND status = 'pending_payment')
+    WITH CHECK (auth.uid() = user_id AND status = 'cancelled');
 
 -- Reviews: publik baca yang published; pengelola moderasi semua; tamu/user bisa kirim ulasan
 CREATE POLICY "Public read published reviews" ON public.reviews

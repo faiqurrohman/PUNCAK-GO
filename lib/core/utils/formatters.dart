@@ -73,6 +73,23 @@ class AppFormatters {
     return minutes >= 7 * 60 && minutes < 17 * 60;
   }
 
+  /// Pesanan belum dibayar yang tanggal kunjungannya sudah lewat dari hari ini.
+  static bool isBookingExpired(
+    DateTime visitDate,
+    Object status, {
+    DateTime? today,
+  }) {
+    final statusStr = status.toString();
+    final isPending = statusStr.contains('pendingPayment') ||
+        statusStr.contains('pending_payment');
+    if (!isPending) return false;
+
+    final ref = today ?? DateTime.now();
+    final todayDate = DateTime(ref.year, ref.month, ref.day);
+    final visitOnly = DateTime(visitDate.year, visitDate.month, visitDate.day);
+    return visitOnly.isBefore(todayDate);
+  }
+
   static String initialsFromName(String name) {
     final parts = name
         .trim()

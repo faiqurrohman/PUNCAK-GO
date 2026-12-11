@@ -78,6 +78,56 @@ void main() {
     expect(list.length, 1);
     expect(list.first.bookingCode, 'PR-20261207-AB12');
     expect(list.first.visitorPhone, '081234567890');
+
+    await store.removeBooking('PR-20261207-AB12');
+    expect(await store.getSavedBookings(), isEmpty);
+
+    await store.saveBooking(
+      Booking(
+        id: 'id-2',
+        bookingCode: 'PR-20261207-CD34',
+        ticketTypeId: 't-1',
+        visitorName: 'Tamu 2',
+        visitorPhone: '081234567890',
+        visitDate: now,
+        quantity: 1,
+        unitPrice: 10000,
+        totalAmount: 10000,
+        paymentMethod: 'QRIS',
+        status: BookingStatus.confirmed,
+        createdAt: now,
+      ),
+    );
+    await store.clearAllBookings();
+    expect(await store.getSavedBookings(), isEmpty);
+  });
+
+  test('AppFormatters.isBookingExpired detects past-due unpaid bookings', () {
+    final today = DateTime(2026, 12, 12);
+    expect(
+      AppFormatters.isBookingExpired(
+        DateTime(2026, 12, 7),
+        BookingStatus.pendingPayment,
+        today: today,
+      ),
+      isTrue,
+    );
+    expect(
+      AppFormatters.isBookingExpired(
+        DateTime(2026, 12, 12),
+        BookingStatus.pendingPayment,
+        today: today,
+      ),
+      isFalse,
+    );
+    expect(
+      AppFormatters.isBookingExpired(
+        DateTime(2026, 12, 7),
+        BookingStatus.confirmed,
+        today: today,
+      ),
+      isFalse,
+    );
   });
 
   testWidgets('Bundled .env asset loads SUPABASE_URL and SUPABASE_ANON_KEY',
@@ -276,7 +326,8 @@ void main() {
 
     SharedPreferences.setMockInitialValues({});
     final store = GuestBookingStore();
-    final now = DateTime(2026, 12, 7);
+    final today = DateTime.now();
+    final past = DateTime(2026, 12, 7);
     await store.saveBooking(
       Booking(
         id: 'id-overflow-test',
@@ -285,13 +336,30 @@ void main() {
         ticketTypeName: 'Tiket Masuk Anak',
         visitorName: 'Tamu',
         visitorPhone: '081234567890',
-        visitDate: now,
+        visitDate: today,
         quantity: 1,
         unitPrice: 5000,
         totalAmount: 5000,
         paymentMethod: 'QRIS',
         status: BookingStatus.pendingPayment,
-        createdAt: now,
+        createdAt: today,
+      ),
+    );
+    await store.saveBooking(
+      Booking(
+        id: 'id-expired-test',
+        bookingCode: 'PR-20261207-8C20',
+        ticketTypeId: 't-2',
+        ticketTypeName: 'Paket Tiket + Spot Foto',
+        visitorName: 'Pokdarwis',
+        visitorPhone: '081234567890',
+        visitDate: past,
+        quantity: 1,
+        unitPrice: 20000,
+        totalAmount: 20000,
+        paymentMethod: 'QRIS',
+        status: BookingStatus.pendingPayment,
+        createdAt: past,
       ),
     );
 
@@ -304,6 +372,12 @@ void main() {
 
     expect(find.text('PR-20261207-09E1'), findsOneWidget);
     expect(find.text('Menunggu Pembayaran'), findsOneWidget);
+    expect(find.text('PR-20261207-8C20'), findsOneWidget);
+    expect(find.text('Kedaluwarsa'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.delete_outline_rounded).first);
+    await tester.pumpAndSettle();
+    expect(find.text('PR-20261207-8C20'), findsNothing);
   });
 
   testWidgets('Facility resolves and loads bundled Gardu Pandang and Spot Foto assets',

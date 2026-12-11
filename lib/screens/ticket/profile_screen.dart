@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/saved_booking_card.dart';
 import '../../core/widgets/skeleton_loading.dart';
 import '../../core/widgets/status_badge.dart';
 import '../../models/booking.dart';
@@ -410,50 +411,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           if (_guestBookings.isNotEmpty) ...[
             const SizedBox(height: 16),
-            Text(
-              'Riwayat Pesanan Tamu (Perangkat Ini)',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+            SavedBookingHistorySection(
+              title: 'Riwayat Pesanan di Perangkat Ini',
+              bookings: _guestBookings,
+              onTapBooking: _openSavedGuestTicket,
+              onDeleteBooking: (saved) async {
+                await _guestStore.removeBooking(saved.bookingCode);
+                await _loadProfileData();
+              },
+              onClearAll: () async {
+                await _guestStore.clearAllBookings();
+                await _loadProfileData();
+              },
             ),
-            const SizedBox(height: 8),
-            ..._guestBookings.map((saved) {
-              final status = BookingStatus.fromValue(saved.statusValue);
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Card(
-                  child: ListTile(
-                    onTap: () => _openSavedGuestTicket(saved),
-                    title: SizedBox(
-                      width: double.infinity,
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            saved.bookingCode,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.primaryGreen,
-                            ),
-                          ),
-                          BookingStatusBadge(status: status),
-                        ],
-                      ),
-                    ),
-                    subtitle: Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        '${saved.ticketName ?? 'Tiket Wisata'} • ${AppFormatters.formatRupiah(saved.totalAmount)}',
-                      ),
-                    ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                  ),
-                ),
-              );
-            }),
           ],
           const SizedBox(height: 16),
           _buildFaqAndHelpSection(),
@@ -617,7 +587,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             color: AppTheme.primaryGreen,
                           ),
                         ),
-                        BookingStatusBadge(status: booking.status),
+                        BookingStatusBadge(
+                          status: booking.status,
+                          isExpired: booking.isExpired,
+                        ),
                       ],
                     ),
                   ),
