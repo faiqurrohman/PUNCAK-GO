@@ -404,7 +404,34 @@ void main() {
 
     final garduBytes = await rootBundle.load('assets/images/gardu_pandang.jpg');
     final spotBytes = await rootBundle.load('assets/images/spot_foto.jpg');
+    final gazeboBytes = await rootBundle.load('assets/images/gazebo_kubah.jpg');
+    final villaBytes = await rootBundle.load('assets/images/villa_segitiga.jpg');
     expect(garduBytes.lengthInBytes, greaterThan(0));
     expect(spotBytes.lengthInBytes, greaterThan(0));
+    expect(gazeboBytes.lengthInBytes, greaterThan(0));
+    expect(villaBytes.lengthInBytes, greaterThan(0));
+
+    final mappedGazebo = Facility.fromMap({
+      'id': '33333333-3333-4333-8333-333333333303',
+      'destination_id': 'd1',
+      'title': 'Gazebo Keluarga & Area Parkir',
+      'category': 'fasilitas',
+      'description': 'lama',
+      'image_url': null,
+      'is_available': true,
+    });
+    final mappedVilla = Facility.fromMap({
+      'id': '33333333-3333-4333-8333-333333333304',
+      'destination_id': 'd1',
+      'title': 'Musholla & Toilet Umum',
+      'category': 'fasilitas',
+      'description': 'lama',
+      'image_url': null,
+      'is_available': true,
+    });
+    expect(mappedGazebo.title, 'Gazebo Kubah Taman');
+    expect(mappedGazebo.resolvedAssetPath, 'assets/images/gazebo_kubah.jpg');
+    expect(mappedVilla.title, 'Villa Segitiga Puncak Ratu');
+    expect(mappedVilla.resolvedAssetPath, 'assets/images/villa_segitiga.jpg');
   });
 }

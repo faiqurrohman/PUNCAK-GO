@@ -734,7 +734,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 4, 16, 14),
             child: Text(
-              'Wisata Desa Puncak Ratu • Versi 1.0.0',
+              'Puncak GO • Versi 1.0.0',
               style: TextStyle(fontSize: 12, color: Colors.grey),
             ),
           ),

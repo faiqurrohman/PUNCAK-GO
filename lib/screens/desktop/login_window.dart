@@ -119,7 +119,7 @@ class _LoginWindowState extends State<LoginWindow> {
                       ),
                       const SizedBox(height: 4),
                       const Text(
-                        'Wisata Desa Puncak Ratu • Pengelola & Pokdarwis',
+                        'Puncak GO • Pengelola & Pokdarwis',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppTheme.textMuted),
                       ),

@@ -202,7 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Wisata Desa Puncak Ratu'),
+        title: const Text('Puncak GO'),
         actions: [
           if (!_authService.isLoggedIn)
             TextButton.icon(

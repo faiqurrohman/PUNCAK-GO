@@ -121,17 +121,17 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                     const SizedBox(height: 24),
                     const Text(
-                      'Wisata Desa Puncak Ratu',
+                      'Puncak GO',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 25,
+                        fontSize: 27,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Desa Tebul Barat, Kec. Pegantenan, Kab. Pamekasan',
+                      'Wisata Desa Puncak Ratu • Pamekasan',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.9),

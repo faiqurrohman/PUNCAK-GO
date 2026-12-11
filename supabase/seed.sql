@@ -86,19 +86,19 @@ BEGIN
         (
             '33333333-3333-4333-8333-333333333303',
             v_destination_id,
-            'Gazebo Keluarga & Area Parkir',
+            'Gazebo Kubah Taman',
             'fasilitas',
-            'Area parkir luas untuk motor dan mobil, gazebo istirahat keluarga, musholla, serta toilet bersih.',
-            NULL,
+            'Deretan gazebo kubah estetik dengan tirai putih, alas rumput sintetis, dan taman bunga asri untuk bersantai bersama keluarga.',
+            'assets/images/gazebo_kubah.jpg',
             TRUE
         ),
         (
             '33333333-3333-4333-8333-333333333304',
             v_destination_id,
-            'Musholla & Toilet Umum',
+            'Villa Segitiga Puncak Ratu',
             'fasilitas',
-            'Fasilitas ibadah dan sanitasi yang nyaman dan terawat di area utama wisata.',
-            NULL,
+            'Kabin penginapan segitiga bergaya modern lengkap dengan teras dan balkon putih menghadap panorama perbukitan.',
+            'assets/images/villa_segitiga.jpg',
             TRUE
         ),
         (

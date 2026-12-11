@@ -147,7 +147,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       length: FacilityCategory.values.length,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Jelajah Puncak Ratu'),
+          title: const Text('Jelajah Puncak GO'),
           bottom: TabBar(
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white70,

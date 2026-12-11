@@ -154,7 +154,7 @@ class _DashboardWindowState extends State<DashboardWindow> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Puncak Ratu • Desktop Management'),
+        title: const Text('Puncak GO • Desktop Management'),
         actions: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),

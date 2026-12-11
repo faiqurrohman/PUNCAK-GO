@@ -37,7 +37,7 @@ class PuncakRatuApp extends StatelessWidget {
     }
 
     return MaterialApp(
-      title: 'Wisata Desa Puncak Ratu',
+      title: 'Puncak GO',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       home: resolvedHome,

@@ -184,15 +184,15 @@ class _LoginScreenState extends State<LoginScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Wisata Desa Puncak Ratu',
+                                  'Puncak GO',
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 18,
+                                    fontSize: 19,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                                 Text(
-                                  'Desa Tebul Barat • Pamekasan',
+                                  'Wisata Desa Puncak Ratu • Pamekasan',
                                   style: TextStyle(
                                     color: Colors.white70,
                                     fontSize: 12,
